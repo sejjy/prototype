@@ -2,24 +2,29 @@
 #include <locale.h>
 #include <stdbool.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
 #define ESC '\033'
 
-int main(void) {
+char *read_words(const char *fp);
+
+int main(void)
+{
 	setlocale(LC_ALL, "");
+
+	char *str = read_words("words.txt");
+	if (str == NULL) {
+		fprintf(stderr, "failed to read words.txt\n");
+		return 1;
+	}
 
 	WINDOW *win = initscr();
 	cbreak();
 	noecho();
 	keypad(win, TRUE);
 	set_escdelay(25);
-
-	char str[] =
-		"a program written with portability in mind can be compiled for a wide "
-		"variety of computer platforms and operating systems with few changes "
-		"to its source code";
 
 	start_color();
 	use_default_colors();
@@ -39,13 +44,22 @@ int main(void) {
 	int i = 0;
 
 	for (;;) {
+		if (chars_typed == 0)
+			time_start = time(NULL);
+
 		if ((ch = wgetch(win)) == ERR || ch == ESC) {
 			endwin();
 			fprintf(stderr, "interrupted\n");
 			return 1;
 		}
 
-		if (chars_typed == 0) time_start = time(NULL);
+		if (ch == KEY_BACKSPACE) {
+			if (chars_typed > 0) {
+				wmove(win, 0, --chars_typed);
+				i--;
+			}
+			continue;
+		}
 
 		wmove(win, 0, chars_typed++);
 
@@ -67,7 +81,8 @@ int main(void) {
 			word_error = false;
 		}
 
-		if (chars_typed >= strlen(str)) break;
+		if (chars_typed >= strlen(str))
+			break;
 	}
 
 	words_typed++;
@@ -75,10 +90,10 @@ int main(void) {
 
 	// word-based formula:
 	// https://www.indiatyping.com/index.php/typing-tips/typing-speed-calculation-formula
-	int    time_spent = time_end - time_start;
-	int    raw_wpm    = words_typed / (time_spent / 60.0L);
-	int    net_wpm    = (words_typed - word_errors) / (time_spent / 60.0L);
-	double accuracy   = (net_wpm / (double)raw_wpm) * 100;
+	int time_spent  = time_end - time_start;
+	int raw_wpm     = words_typed / (time_spent / 60.0L);
+	int net_wpm     = (words_typed - word_errors) / (time_spent / 60.0L);
+	double accuracy = (net_wpm / (double)raw_wpm) * 100;
 
 	endwin();
 
@@ -89,4 +104,39 @@ int main(void) {
 	printf("accuracy: %.2lf%%\n", accuracy);
 
 	return 0;
+}
+
+char *read_words(const char *fp)
+{
+	FILE *file = fopen(fp, "r");
+	if (file == NULL)
+		return NULL;
+
+	size_t cap = 256;
+	char *str = malloc(cap);
+	if (str == NULL) {
+		fclose(file);
+		return NULL;
+	}
+
+	int ch;
+	size_t len = 0;
+	while ((ch = fgetc(file)) != EOF && ch != '\n') {
+		if (len + 1 >= cap) {
+			cap *= 2;
+			char *tmp = realloc(str, cap);
+			if (tmp == NULL) {
+				free(str);
+				fclose(file);
+				return NULL;
+			}
+			str = tmp;
+		}
+		str[len++] = (char)ch;
+	}
+	str[len] = '\0';
+
+	fclose(file);
+
+	return str;
 }
