@@ -3,11 +3,11 @@
 A typing test
 
 ```text
-words:    27
-time:     20s
-raw wpm:  81.00
-net wpm:  78.00
-accuracy: 96.30%
+words:    10
+time:     5s
+raw wpm:  120.00
+net wpm:  108.00
+accuracy: 90.00%
 ```
 
 #
