@@ -104,14 +104,14 @@ int main(void)
 	}
 	words_typed++;
 
-	// word-based formula:
-	// https://www.indiatyping.com/index.php/typing-tips/typing-speed-calculation-formula
 	int time_spent  = (int)(time_end - time_start);
 	double raw_wpm  = 0;
 	double net_wpm  = 0;
 	double accuracy = 0;
 
 	if (time_spent > 0) {
+		// word-based formula:
+		// https://www.indiatyping.com/index.php/typing-tips/typing-speed-calculation-formula
 		raw_wpm  = words_typed / (time_spent / 60.0);
 		net_wpm  = (words_typed - word_errors) / (time_spent / 60.0);
 		accuracy = (net_wpm / raw_wpm) * 100;
