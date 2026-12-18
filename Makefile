@@ -9,3 +9,9 @@ prototype.o: prototype.c read_file.h
 
 read_file.o: read_file.c read_file.h
 	$(CC) $(CFLAGS) -c read_file.c
+
+run: prototype
+	./prototype
+
+clean:
+	rm -f *.o prototype
