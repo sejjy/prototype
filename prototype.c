@@ -2,11 +2,12 @@
 #include <locale.h>
 #include <stdbool.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include "read_file.h"
 
-#define ESC '\033'
+#define ESC       '\033'
 #define WORDS_TXT "words.txt"
 
 int main(void)
@@ -16,6 +17,20 @@ int main(void)
 	char *words = read_file(WORDS_TXT);
 	if (words == NULL) {
 		fprintf(stderr, "failed to read "WORDS_TXT"\n");
+		return 1;
+	}
+
+	size_t cap = strlen(words);
+	if (cap == 0) {
+		fprintf(stderr, "no words to test\n");
+		free(words);
+		return 1;
+	}
+
+	char *input = malloc(cap);
+	if (input == NULL) {
+		fprintf(stderr, "failed to allocate input buffer\n");
+		free(words);
 		return 1;
 	}
 
@@ -35,56 +50,52 @@ int main(void)
 	wmove(win, 0, 0);
 
 	int ch;
-	int cap = strlen(words);
-	char input[cap];
-	int i = 0;
+	size_t i = 0;
 	time_t time_start = 0;
 
-	for (;;) {
+	while (i < cap) {
 		ch = wgetch(win);
-		if (ch == ERR || ch == ESC) {
-			endwin();
-			fprintf(stderr, "test interrupted\n");
-			return 1;
-		}
-		if (ch == KEY_BACKSPACE) {
-			if (i > 0) {
-				wmove(win, 0, --i);
-				wattron(win, A_DIM);
-				waddch(win, words[i]);
-				wattroff(win, A_DIM);
-				wmove(win, 0, i);
-			}
-			continue;
-		}
-		if (ch == words[i]) {
-			waddch(win, ch);
-		} else {
-			wattron(win, COLOR_PAIR(1));
-			waddch(win, ch);
-			wattroff(win, COLOR_PAIR(1));
+		switch (ch) {
+			case ERR:
+			case ESC:
+				endwin();
+				fprintf(stderr, "test interrupted\n");
+				free(input);
+				free(words);
+				return 1;
+			case KEY_BACKSPACE:
+				if (i > 0) {
+					wmove(win, 0, --i);
+					wattron(win, A_DIM);
+					waddch(win, words[i]);
+					wattroff(win, A_DIM);
+					wmove(win, 0, i);
+				}
+				continue;
+			default:
+				if (ch != words[i])
+					wattron(win, COLOR_PAIR(1));
+				waddch(win, ch);
+				if (ch != words[i])
+					wattroff(win, COLOR_PAIR(1));
+				break;
 		}
 
 		if (!time_start)
 			time_start = time(NULL);
 
 		input[i++] = ch;
-
-		if (i >= cap)
-			break;
 	}
-	
+
 	time_t time_end = time(NULL);
 	int words_typed = 0;
 	int word_errors = 0;
 	bool word_error = false;
 
 	for (i = 0; i < cap; i++) {
-		if (input[i] != words[i]) {
-			if (!word_error) {
-				word_errors++;
-				word_error = true;
-			}
+		if (!word_error && input[i] != words[i]) {
+			word_errors++;
+			word_error = true;
 		}
 		if (words[i] == ' ') {
 			words_typed++;
@@ -96,22 +107,26 @@ int main(void)
 	// word-based formula:
 	// https://www.indiatyping.com/index.php/typing-tips/typing-speed-calculation-formula
 	int time_spent  = (int)(time_end - time_start);
-	int raw_wpm     = words_typed / (time_spent / 60.0L);
-	int net_wpm     = (words_typed - word_errors) / (time_spent / 60.0L);
-	double accuracy = (net_wpm / (double)raw_wpm) * 100;
+	double raw_wpm  = 0;
+	double net_wpm  = 0;
+	double accuracy = 0;
+
+	if (time_spent > 0) {
+		raw_wpm  = words_typed / (time_spent / 60.0);
+		net_wpm  = (words_typed - word_errors) / (time_spent / 60.0);
+		accuracy = (net_wpm / raw_wpm) * 100;
+	}
 
 	endwin();
 
-	// printf("time start:  %d\n",    (int)time_start);
-	// printf("time end:    %d\n",    (int)time_end);
-	// printf("time spent:  %d\n",    time_spent);
-	// printf("words typed: %d\n",    words_typed);
-	// printf("word errors: %d\n",    word_errors);
 	printf("words:    %d\n",      words_typed);
 	printf("time:     %ds\n",     time_spent);
-	printf("raw wpm:  %d\n",      raw_wpm);
-	printf("net wpm:  %d\n",      net_wpm);
+	printf("raw wpm:  %.2f\n",    raw_wpm);
+	printf("net wpm:  %.2f\n",    net_wpm);
 	printf("accuracy: %.2lf%%\n", accuracy);
+
+	free(input);
+	free(words);
 
 	return 0;
 }
