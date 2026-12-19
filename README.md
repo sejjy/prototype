@@ -3,6 +3,10 @@
 A typing test
 
 ```text
+foo bar baz bat fizz buzz he hates java v█ffee
+```
+
+```text
 words:    10
 time:     5s
 raw wpm:  120.00
