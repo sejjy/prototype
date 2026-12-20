@@ -3,7 +3,7 @@
 A typing test
 
 ```text
-foo bar baz bat fizz buzz he hates java v█ffee
+foo bar baz bat fizz buzz he hates java voffee█
 ```
 
 ```text
