@@ -21,3 +21,15 @@ accuracy: 90.00%
 ```sh
 $ make run
 ```
+
+#
+
+### To-do
+
+- [ ] Add "time" mode
+- [ ] Add "words" mode
+- [ ] Add restart function
+- [ ] Handle <kbd>Ctrl</kbd>+<kbd>W</kbd>
+- [ ] Handle window resize
+- [ ] Save user stats
+- [ ] Use random words
